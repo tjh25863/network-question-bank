@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f8fc">
+  <meta name="description" content="计算机网络期末题库，收录历年试卷小题与按课件和作业编写的原创练习。">
+  <title>计网题库 · 计算机网络期末复习</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./data/dated.js"></script>
+  <script defer src="./data/undated.js"></script>
+  <script defer src="./data/practice.js"></script>
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#workbench">跳转到练习区</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a href="#" class="brand" aria-label="计网题库，回到顶部">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>计网题库</span>
+      </a>
+      <button type="button" class="button button-outline progress-button" id="open-progress"><span class="icon-bars" aria-hidden="true"></span>我的进度</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero" aria-labelledby="main-title">
+      <canvas id="hero-art" aria-hidden="true"></canvas>
+      <div class="hero-content">
+        <h1 id="main-title">计算机网络<span>期末题库</span></h1>
+        <p>按试卷或章节练习，随时查看答案与解析。</p>
+        <a href="#workbench" class="button button-hero" id="start-practice">开始刷题<span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <nav class="bank-list" aria-label="选择题库">
+      <a class="bank-card" id="bank-exam" data-bank="exam" href="#exam">
+        <span class="bank-icon exam-icon" aria-hidden="true"><span class="paper-icon"></span></span>
+        <span class="bank-copy"><strong>历年试卷</strong><span>正式试卷与考后回忆小题</span></span>
+        <span class="bank-total" id="exam-count"></span>
+        <span class="bank-arrow" aria-hidden="true">›</span>
+      </a>
+      <a class="bank-card" id="bank-practice" data-bank="practice" href="#practice">
+        <span class="bank-icon practice-icon" aria-hidden="true">✧</span>
+        <span class="bank-copy"><strong>原创练习</strong><span>按课件与作业重点编写</span></span>
+        <span class="bank-total" id="practice-count"></span>
+        <span class="bank-arrow" aria-hidden="true">›</span>
+      </a>
+    </nav>
+
+    <div class="workbench" id="workbench" tabindex="-1">
+      <aside class="filters" aria-labelledby="filters-title">
+        <div class="filter-heading">
+          <h2 id="filters-title">筛选题目</h2>
+          <button type="button" class="button button-text filter-toggle" id="filter-toggle" aria-expanded="false" aria-controls="filter-body">展开筛选 <span aria-hidden="true">⌄</span></button>
+        </div>
+        <div class="filter-body" id="filter-body">
+          <label class="search-field"><span class="search-icon" aria-hidden="true"></span><span class="sr-only">搜索关键词</span><input id="search" type="search" placeholder="搜索关键词" autocomplete="off"></label>
+          <label class="source-field" id="source-field" for="source">试卷来源<select id="source"></select></label>
+          <div class="chapters" id="chapters" aria-label="章节筛选"></div>
+          <details class="source-details" id="source-details">
+            <summary>试卷收录说明</summary>
+            <p>收录正式试卷、未标年份试卷与回忆版小题。原卷未给答案时，按课件整理参考答案。只有考点或材料存疑的条目会标记为「资料摘录」。</p>
+            <p>2023–2024 学年考后记录仅列出小题题量，缺少题干。</p>
+          </details>
+        </div>
+      </aside>
+
+      <section class="exercise" aria-labelledby="exercise-title">
+        <div class="exercise-heading">
+          <div><h2 id="exercise-title">全部题目</h2><p id="result-count" aria-live="polite"></p></div>
+          <div class="segments" id="views" aria-label="练习范围">
+            <button type="button" data-view="all" aria-pressed="true">全部</button>
+            <button type="button" data-view="wrong" aria-pressed="false">错题</button>
+            <button type="button" data-view="saved" aria-pressed="false">收藏</button>
+          </div>
+        </div>
+        <div class="type-buttons" id="types" aria-label="题型筛选"></div>
+        <div id="question-area"><p class="loading">正在加载题库…</p></div>
+        <noscript><p class="notice">浏览器需要启用 JavaScript 才能显示题目和记录进度。</p></noscript>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer shell"><span>计网题库</span><span>练习进度保存在当前浏览器</span></footer>
+
+  <dialog id="progress-dialog" aria-labelledby="progress-title">
+    <div class="dialog-heading"><h2 id="progress-title">我的进度</h2><form method="dialog"><button type="submit" class="button icon-button" aria-label="关闭">×</button></form></div>
+    <div id="progress-content"></div>
+  </dialog>
+  <dialog id="jump-dialog" aria-labelledby="jump-title">
+    <div class="dialog-heading"><h2 id="jump-title">选题</h2><form method="dialog"><button type="submit" class="button icon-button" aria-label="关闭">×</button></form></div>
+    <p class="jump-legend"><span class="status-dot correct"></span>答对 <span class="status-dot wrong"></span>答错 <span class="status-dot unseen"></span>未作答</p>
+    <div id="jump-grid" class="jump-grid"></div>
+  </dialog>
+</body>
+</html>
