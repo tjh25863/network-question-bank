@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#f7f8fc">
   <meta name="description" content="计算机网络期末题库，收录历年试卷小题与按课件和作业编写的原创练习。">
   <title>计网题库 · 计算机网络期末复习</title>
-  <link rel="stylesheet" href="./styles.css">
-  <script defer src="./data/dated.js"></script>
-  <script defer src="./data/undated.js"></script>
-  <script defer src="./data/practice.js"></script>
-  <script defer src="./app.js"></script>
+  <link rel="stylesheet" href="./styles.css?v=2">
+  <script defer src="./data/dated.js?v=2"></script>
+  <script defer src="./data/undated.js?v=2"></script>
+  <script defer src="./data/practice.js?v=2"></script>
+  <script defer src="./app.js?v=2"></script>
 </head>
 <body>
   <a class="skip-link" href="#workbench">跳转到练习区</a>
@@ -58,10 +58,12 @@
         <div class="filter-body" id="filter-body">
           <label class="search-field"><span class="search-icon" aria-hidden="true"></span><span class="sr-only">搜索关键词</span><input id="search" type="search" placeholder="搜索关键词" autocomplete="off"></label>
           <label class="source-field" id="source-field" for="source">试卷来源<select id="source"></select></label>
+          <label class="source-field" id="scope-field" for="scope">复习范围<select id="scope"></select></label>
           <div class="chapters" id="chapters" aria-label="章节筛选"></div>
           <details class="source-details" id="source-details">
             <summary>试卷收录说明</summary>
-            <p>收录正式试卷、未标年份试卷与回忆版小题。原卷未给答案时，按课件整理参考答案。只有考点或材料存疑的条目会标记为「资料摘录」。</p>
+            <p>保留原试卷与回忆版小题。网络安全标为「不考」，本次课件未覆盖的题目标为「课件未覆盖」。可用复习范围筛选快速定位。</p>
+            <p>题干、选项或原卷依据不足以确定答案的条目只显示可核对的考点。</p>
             <p>2023–2024 学年考后记录仅列出小题题量，缺少题干。</p>
           </details>
         </div>
@@ -70,7 +72,7 @@
       <section class="exercise" aria-labelledby="exercise-title">
         <div class="exercise-heading">
           <div><h2 id="exercise-title">全部题目</h2><p id="result-count" aria-live="polite"></p></div>
-          <div class="segments" id="views" aria-label="练习范围">
+          <div class="segments" id="views" aria-label="练习记录">
             <button type="button" data-view="all" aria-pressed="true">全部</button>
             <button type="button" data-view="wrong" aria-pressed="false">错题</button>
             <button type="button" data-view="saved" aria-pressed="false">收藏</button>
@@ -91,7 +93,7 @@
   </dialog>
   <dialog id="jump-dialog" aria-labelledby="jump-title">
     <div class="dialog-heading"><h2 id="jump-title">选题</h2><form method="dialog"><button type="submit" class="button icon-button" aria-label="关闭">×</button></form></div>
-    <p class="jump-legend"><span class="status-dot correct"></span>答对 <span class="status-dot wrong"></span>答错 <span class="status-dot unseen"></span>未作答</p>
+    <p class="jump-legend"><span class="status-dot correct"></span>答对 <span class="status-dot wrong"></span>答错 <span class="status-dot unseen"></span>未作答 <span id="jump-scope-legend" hidden><span class="scope-marker"></span> 范围标记</span></p>
     <div id="jump-grid" class="jump-grid"></div>
   </dialog>
 </body>

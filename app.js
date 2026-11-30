@@ -2,8 +2,9 @@
   "use strict";
 
   const byId = id => document.getElementById(id);
-  const chapters = ["其他 / 网络安全", "计算机网络概述", "网络结构与协议", "物理层与数据通信", "数据链路层", "局域网", "网络层", "传输层", "应用层"];
+  const chapters = ["其他考点", "计算机网络概述", "网络结构与协议", "物理层与数据通信", "数据链路层", "局域网", "网络层", "传输层", "应用层"];
   const types = { single: "单选", multi: "多选", judge: "判断", fill: "填空", term: "名词解释", recall: "回忆摘录" };
+  const scopeLabels = { security: "网络安全 · 不考", "out-of-scope": "课件未覆盖" };
   const datedQuestions = window.datedQuestions || [];
   const datedSources = [...new Set(datedQuestions.map(question => question.source))].reverse();
   const banks = {
@@ -21,7 +22,7 @@
   let retrying = false;
 
   function freshFilters() {
-    return { chapter: "all", source: "all", type: "all", view: "all", query: "", index: 0 };
+    return { chapter: "all", source: "all", scope: "all", type: "all", view: "all", query: "", index: 0 };
   }
 
   function element(tag, className, content) {
@@ -43,12 +44,45 @@
     try {
       const saved = JSON.parse(localStorage.getItem(storageKey));
       if (saved && saved.attempts && Array.isArray(saved.bookmarks)) {
-        return { attempts: saved.attempts, bookmarks: new Set(saved.bookmarks) };
+        const attempts = {};
+        for (const { questions } of Object.values(banks)) {
+          for (const question of questions) {
+            const savedAttempt = restoreAttempt(question, saved.attempts[question.id]);
+            if (savedAttempt) attempts[question.id] = savedAttempt;
+          }
+        }
+        return { attempts, bookmarks: new Set(saved.bookmarks) };
       }
     } catch {
       return { attempts: {}, bookmarks: new Set() };
     }
     return { attempts: {}, bookmarks: new Set() };
+  }
+
+  function restoreAttempt(question, attempt) {
+    if (!attempt || question.answer == null || question.revision !== attempt.revision) return null;
+    const { given, status } = attempt;
+    const optionIndex = index => Number.isInteger(index) && index >= 0 && index < question.options.length;
+    switch (question.type) {
+      case "term":
+        return typeof given === "string" && (status === "correct" || status === "wrong") ? attempt : null;
+      case "judge":
+        if (typeof given !== "boolean") return null;
+        break;
+      case "single":
+        if (!optionIndex(given)) return null;
+        break;
+      case "multi":
+        if (!Array.isArray(given) || !given.length || !given.every(optionIndex)) return null;
+        break;
+      case "fill":
+        if (!Array.isArray(given) || given.length !== question.answer.length) return null;
+        if (!given.every(value => typeof value === "string")) return null;
+        break;
+      default:
+        return null;
+    }
+    return { ...attempt, status: matches(question, given) ? "correct" : "wrong" };
   }
 
   function saveProgress() {
@@ -95,6 +129,7 @@
     bank = next;
     byId("search").value = filters[bank].query;
     renderSources();
+    renderScopes();
     render();
   }
 
@@ -108,6 +143,14 @@
     byId("source").value = filters.exam.source;
   }
 
+  function renderScopes() {
+    const questions = banks[bank].questions;
+    const flagged = Object.entries(scopeLabels).filter(([scope]) => questions.some(question => question.scope === scope));
+    byId("scope-field").hidden = flagged.length === 0;
+    byId("scope").replaceChildren(new Option("全部范围", "all"), new Option("仅课件覆盖", "course"), ...flagged.map(([scope, label]) => new Option(label, scope)));
+    byId("scope").value = filters[bank].scope;
+  }
+
   function filteredQuestions() {
     const state = filters[bank];
     const words = state.query.trim().split(/\s+/u).map(normalize).filter(Boolean);
@@ -115,10 +158,11 @@
       if (state.chapter !== "all" && question.chapter !== state.chapter) return false;
       if (state.type !== "all" && question.type !== state.type) return false;
       if (state.source !== "all" && question.source !== state.source) return false;
+      if (state.scope !== "all" && state.scope !== (question.scope || "course")) return false;
       if (state.view === "wrong" && progress.attempts[question.id]?.status !== "wrong") return false;
       if (state.view === "saved" && !progress.bookmarks.has(question.id)) return false;
       if (!words.length) return true;
-      const searchable = normalize([question.prompt, ...(question.options || []), question.source, question.ref, chapters[question.chapter]].join(" "));
+      const searchable = normalize([question.prompt, ...(question.options || []), question.source, question.ref, chapters[question.chapter], scopeLabels[question.scope], question.basis].join(" "));
       return words.every(word => searchable.includes(word));
     });
   }
@@ -194,12 +238,13 @@
     filters[bank] = { ...freshFilters(), view };
     byId("search").value = "";
     renderSources();
+    renderScopes();
     render();
   }
 
   function renderEmpty() {
     const state = filters[bank];
-    const hasFilter = state.chapter !== "all" || state.type !== "all" || state.source !== "all" || state.query.trim();
+    const hasFilter = state.chapter !== "all" || state.type !== "all" || state.source !== "all" || state.scope !== "all" || state.query.trim();
     const empty = element("div", "empty-card");
     const message = hasFilter ? "试试清除筛选，或换个关键词。" : { all: "题库数据加载失败，请重新打开页面。", wrong: "答错的题目会出现在这里。", saved: "点击题目上的收藏按钮，即可稍后复习。" }[state.view];
     empty.append(element("h3", "", hasFilter ? "未找到匹配的题目" : { all: "暂无题目", wrong: "暂无错题", saved: "暂无收藏" }[state.view]), element("p", "", message));
@@ -256,7 +301,8 @@
     if (question.options?.length || question.type === "judge") {
       const options = question.type === "judge" ? ["正确", "错误"] : question.options;
       const group = element("fieldset", "answer-options");
-      group.append(element("legend", "sr-only", question.type === "multi" ? "选择所有符合题意的选项" : "选择一个选项"));
+      const instruction = !gradable ? "原卷选项" : question.type === "multi" ? "选择所有符合题意的选项" : "选择一个选项";
+      group.append(element("legend", "sr-only", instruction));
       for (const [index, text] of options.entries()) {
         const option = element("label", "answer-option");
         const value = question.type === "judge" ? index === 0 : index;
@@ -315,7 +361,7 @@
     }
 
     function record(given, correct) {
-      progress.attempts[question.id] = { given, status: correct ? "correct" : "wrong" };
+      progress.attempts[question.id] = { given, status: correct ? "correct" : "wrong", revision: question.revision };
       saveProgress();
       revealed = true;
       retrying = false;
@@ -337,7 +383,7 @@
         submit.type = "submit";
         actions.append(submit);
       }
-      actions.append(button("查看答案", question.type === "term" ? "button-primary" : "button-outline", revealAnswer));
+      actions.append(button("查看答案与解析", question.type === "term" ? "button-primary" : "button-outline", revealAnswer));
     }
 
     if (showFeedback && gradable && (question.type !== "term" || selected?.status)) {
@@ -383,11 +429,19 @@
     const box = element("div", `feedback${status ? ` ${status}` : ""}`);
     box.id = "answer-feedback";
     box.tabIndex = -1;
-    const heading = status ? statusLabels[status] : question.answer == null ? "考点说明" : "参考答案";
-    box.append(element("strong", "", heading));
+    box.setAttribute("role", "region");
+    box.setAttribute("aria-label", "答案与解析");
+    if (status) box.append(element("strong", "feedback-status", statusLabels[status]));
     const answer = answerLabel(question);
-    if (answer) box.append(element("p", "", answer));
-    if (question.explanation && question.explanation !== answer) box.append(element("p", "", question.explanation));
+    if (answer) box.append(element("h4", "", "参考答案"), element("p", "feedback-answer", answer));
+    if (question.explanation && question.explanation !== answer) {
+      box.append(element("h4", "", answer ? "详细解析" : "考点说明"), element("p", "", question.explanation));
+    }
+    if (question.basis) {
+      const reference = element("p", "feedback-reference");
+      reference.append(element("span", "", "核对依据"), question.basis);
+      box.append(reference);
+    }
     return box;
   }
 
@@ -399,13 +453,18 @@
     card.setAttribute("aria-labelledby", "question-title");
     const header = element("div", "question-top");
     const tags = element("div", "question-tags");
-    tags.append(element("span", "tag tag-type", types[question.type]), element("span", "tag", question.chapter ? `第 ${question.chapter} 章 · ${chapters[question.chapter]}` : chapters[0]));
-    if (question.answer == null) tags.append(element("span", "tag tag-note", "资料摘录"));
+    const scopeLabel = scopeLabels[question.scope];
+    tags.append(element("span", "tag tag-type", types[question.type]));
+    if (question.chapter || !scopeLabel) tags.append(element("span", "tag", question.chapter ? `第 ${question.chapter} 章 · ${chapters[question.chapter]}` : chapters[0]));
+    if (scopeLabel) tags.append(element("span", `tag tag-scope ${question.scope}`, scopeLabel));
+    if (question.answer == null) tags.append(element("span", "tag tag-note", "仅供参考"));
     const tools = element("div", "question-tools");
     tools.append(makeBookmark(question));
     header.append(tags, tools);
     const reference = [question.source, question.ref].filter(Boolean).join(" · ");
-    card.append(header, element("p", "question-source", reference), questionTitle(question.prompt));
+    card.append(header, element("p", "question-source", reference));
+    if (scopeLabel && question.scopeNote) card.append(element("p", `scope-note ${question.scope}`, question.scopeNote));
+    card.append(questionTitle(question.prompt));
     if (question.image) {
       const figure = element("figure", "question-figure");
       const image = element("img");
@@ -460,13 +519,19 @@
     const grid = byId("jump-grid");
     const state = filters[bank];
     const dialog = byId("jump-dialog");
+    byId("jump-scope-legend").hidden = !current.some(question => scopeLabels[question.scope]);
     const nodes = current.map((question, index) => {
       const status = progress.attempts[question.id]?.status || "unseen";
       const node = button(String(index + 1), status, () => {
         dialog.close();
         goTo(index);
       });
-      node.setAttribute("aria-label", `第 ${index + 1} 题，${statusLabels[status]}`);
+      const scope = scopeLabels[question.scope];
+      node.setAttribute("aria-label", `第 ${index + 1} 题，${statusLabels[status]}${scope ? `，${scope}` : ""}`);
+      if (scope) {
+        node.classList.add("scope-marked");
+        node.title = scope;
+      }
       if (index === state.index) node.setAttribute("aria-current", "true");
       return node;
     });
@@ -518,6 +583,7 @@
   });
   byId("search").addEventListener("input", event => updateFilter("query", event.target.value));
   byId("source").addEventListener("change", event => updateFilter("source", event.target.value));
+  byId("scope").addEventListener("change", event => updateFilter("scope", event.target.value));
   byId("views").addEventListener("click", event => {
     if (event.target.dataset.view) updateFilter("view", event.target.dataset.view);
   });
