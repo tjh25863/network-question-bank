@@ -221,8 +221,9 @@ dialog::backdrop { background: #101b46a1; }
   .question-card, .empty-card { padding: 15px 13px; border-radius: 13px; }
   .question-tools .button { gap: 4px; padding-inline: 6px; }
   .question-title { margin-top: 9px; }
+  .question-nav { flex-wrap: wrap; }
   .question-nav .button { gap: 4px; padding-inline: 8px; }
-  .question-navigation-buttons { gap: 5px; }
+  .question-navigation-buttons { gap: 5px; margin-left: auto; }
   .site-footer { margin-top: 24px; }
 }
 
